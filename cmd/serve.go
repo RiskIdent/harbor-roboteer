@@ -29,12 +29,13 @@ import (
 type ServeOptions struct {
 	CommonOptions `koanf:",squash"`
 
-	Config       string        `koanf:"config"`
-	Addr         string        `koanf:"addr"`
-	MetricsAddr  string        `koanf:"metrics-addr"`
-	OIDCIssuers  []string      `koanf:"oidc-issuer"`
-	OIDCAudience string        `koanf:"oidc-audience"`
-	RobotTTL     time.Duration `koanf:"robot-ttl"`
+	Config        string        `koanf:"config"`
+	Addr          string        `koanf:"addr"`
+	MetricsAddr   string        `koanf:"metrics-addr"`
+	OIDCIssuers   []string      `koanf:"oidc-issuer"`
+	OIDCCABundles []string      `koanf:"oidc-ca-bundle"`
+	OIDCAudience  string        `koanf:"oidc-audience"`
+	RobotTTL      time.Duration `koanf:"robot-ttl"`
 }
 
 var ServeDefaults = ServeOptions{
@@ -91,13 +92,17 @@ policy against their claims, and creates Harbor robot accounts.`,
 		if err := validateServeOptions(opt); err != nil {
 			return err
 		}
+		httpClient, err := jwks.NewHTTPClientWithCertBundles(opt.OIDCCABundles)
+		if err != nil {
+			return err
+		}
 
 		jwtOptionsByIssuer := make(map[string][]jwt.ParseOption, len(opt.OIDCIssuers))
 		for _, issuer := range opt.OIDCIssuers {
 			if _, exists := jwtOptionsByIssuer[issuer]; exists {
 				continue
 			}
-			keys, err := jwks.New(ctx, issuer)
+			keys, err := jwks.New(ctx, issuer, jwks.WithHTTPClient(httpClient))
 			if err != nil {
 				return err
 			}
@@ -152,6 +157,7 @@ func init() {
 	serveCmd.Flags().String("metrics-addr", ServeDefaults.MetricsAddr, "metrics server addr, env: $ROBOTEER_METRICS_ADDR")
 	addCommonFlags(serveCmd.Flags())
 	serveCmd.Flags().StringSlice("oidc-issuer", ServeDefaults.OIDCIssuers, "OIDC issuer URL; repeat for multiple issuers or use comma-separated values, env: $ROBOTEER_OIDC_ISSUER")
+	serveCmd.Flags().StringSlice("oidc-ca-bundle", ServeDefaults.OIDCCABundles, "PEM-encoded CA certificate bundle path or glob; repeat for multiple bundles, env: $ROBOTEER_OIDC_CA_BUNDLE")
 	serveCmd.Flags().String("oidc-audience", ServeDefaults.OIDCAudience, "required token audience, e.g. harbor-roboteer, env: $ROBOTEER_OIDC_AUDIENCE")
 	serveCmd.Flags().Duration("robot-ttl", ServeDefaults.RobotTTL, "early expiry duration for robot accounts, env: $ROBOTEER_ROBOT_TTL")
 }
@@ -161,13 +167,18 @@ func LoadServeOptions(flags *pflag.FlagSet) (*ServeOptions, error) {
 	if err := LoadOptions(flags, &o); err != nil {
 		return nil, err
 	}
-	for i := range o.OIDCIssuers {
-		o.OIDCIssuers[i] = strings.TrimSpace(o.OIDCIssuers[i])
+	o.OIDCCABundles = trimSlice(o.OIDCCABundles)
+	o.OIDCIssuers = trimSlice(o.OIDCIssuers)
+	return &o, nil
+}
+
+func trimSlice(s []string) []string {
+	for i := range s {
+		s[i] = strings.TrimSpace(s[i])
 	}
-	o.OIDCIssuers = slices.DeleteFunc(o.OIDCIssuers, func(issuer string) bool {
+	return slices.DeleteFunc(s, func(issuer string) bool {
 		return issuer == ""
 	})
-	return &o, nil
 }
 
 func validateServeOptions(opt *ServeOptions) error {

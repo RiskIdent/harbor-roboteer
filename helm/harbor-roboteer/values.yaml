@@ -328,6 +328,9 @@ flags:
   # -- (string or string[]) OIDC issuer URL or list of issuer URLs.
   # @section -- Config
   oidc-issuer: [] # @schema nullable; type:[string, array]; item: string; examples:[https://token.actions.githubusercontent.com, [https://token.actions.githubusercontent.com, https://github-enterprise.example.com/_services/token]]
+  # -- PEM-encoded CA certificate bundle paths or globs.
+  # @section -- Config
+  oidc-ca-bundle: [] # @schema item: string
   # -- Robot account time to live.
   # @section -- Config
   robot-ttl: 1h # @schema nullable; default: 1h
