@@ -358,14 +358,9 @@ issuers. E.g:
 --oidc-issuer=https://kubernetes.example.com
 ```
 
-For issuers using certificates signed by a custom CA, pass one or more
-PEM-encoded certificate bundles with the repeatable `--oidc-ca-bundle` flag or
-`ROBOTEER_OIDC_CA_BUNDLE` environment variable. Paths may use glob patterns, such
-as `--oidc-ca-bundle=/etc/harbor-roboteer/certs/*.pem`.
-Our Docker image includes the public CA bundle at
-`/etc/ssl/certs/ca-certificates.crt`, but custom certificate bundles are added
-to the system certificate pool, so no need to add the system bundle if you
-need to use a mix of public and self-signed issuers.
+Use `--oidc-ca-bundle` flag or `ROBOTEER_OIDC_CA_BUNDLE` environment variable
+if you need to provide self-signed certificates or a custom CA.
+Paths may use glob patterns, such as `--oidc-ca-bundle=/etc/harbor-roboteer/certs/*.pem`.
 
 Request an OIDC token whose `aud` includes `harbor-roboteer` (the default).
 If you use a different audience, configure the server to match it via
