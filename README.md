@@ -349,8 +349,14 @@ and add a filter for `v*` tags.
 ### Using roboteer's API manually
 
 Configure `harbor-roboteer` to trust your OIDC issuer via the
-`--oidc-issuer` flag or `ROBOTEER_OIDC_ISSUER` environment variable.
-E.g: `--oidc-issuer=https://token.actions.githubusercontent.com`
+`--oidc-issuer` flag or `ROBOTEER_OIDC_ISSUER` environment variable. Repeat
+the flag or use comma-separated environment variable values to support multiple
+issuers. E.g:
+
+```console
+--oidc-issuer=https://token.actions.githubusercontent.com \
+--oidc-issuer=https://kubernetes.example.com
+```
 
 For issuers using certificates signed by a custom CA, pass one or more
 PEM-encoded certificate bundles with the repeatable `--oidc-ca-bundle` flag or
